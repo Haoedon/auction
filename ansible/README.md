@@ -44,6 +44,11 @@ Ansible ищет `group_vars` и `host_vars` рядом с playbook/inventory.
 обычных переменных и секретов используется каноническая форма
 `group_vars/<group>/vars.yml` + `group_vars/<group>/vault.yml`.
 
+Playbook расположен в `playbooks/`, поэтому Ansible ищет переменные также
+рядом с ним. В `playbooks/` добавлены относительные симлинки
+`group_vars -> ../group_vars` и `host_vars -> ../host_vars`: это позволяет
+хранить единственные копии переменных в корне Ansible-проекта.
+
 ## Инвентари
 
 - `inventory/dev.yml` — стенд `auction-dev`: `127.0.0.1:2222` (NAT-проброс
