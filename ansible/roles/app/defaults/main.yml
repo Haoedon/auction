@@ -1,0 +1,13 @@
+---
+app_source_dir: "{{ playbook_dir }}/../.."
+app_source_items:
+  - Dockerfile
+  - requirements.txt
+  - alembic.ini
+  - app
+  - alembic
+  - scripts
+app_root: "/opt/auction-{{ env_name }}"
+app_compose_project: "auction-{{ env_name }}"
+app_image_name: "auction-{{ env_name }}"
+app_unit_name: "auction-{{ env_name }}"

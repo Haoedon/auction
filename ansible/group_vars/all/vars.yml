@@ -1,0 +1,26 @@
+---
+project_name: auction
+
+deploy_user: deploy
+deploy_home: "/home/{{ deploy_user }}"
+ssh_port: 22
+
+ansible_user: "{{ deploy_user }}"
+ansible_python_interpreter: /usr/bin/python3
+ansible_become_password: "{{ vault_deploy_password }}"
+ansible_ssh_common_args: "-o StrictHostKeyChecking=accept-new"
+
+ssh_authorized_keys:
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJbM7XeKYId/d0T/AxxNECWYc0+qS8V8Z+ZUAq4Rvr/A auction-lr7-ansible"
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOOfTuuspUjiBGktcar3ZlDVGR7FDiL/mkRhhCtLmCgV roman.tim757@gmail.com"
+
+base_packages:
+  - ca-certificates
+  - curl
+  - git
+  - openssh-server
+  - python3
+  - python3-apt
+  - rsync
+  - sudo
+  - ufw

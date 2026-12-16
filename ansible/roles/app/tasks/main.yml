@@ -1,0 +1,51 @@
+---
+- name: Create the application directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - path: "{{ app_root }}"
+      mode: "0750"
+    - path: "{{ app_root }}/src"
+      mode: "0750"
+
+- name: Copy application sources to the target host
+  ansible.builtin.copy:
+    src: "{{ app_source_dir }}/{{ item }}"
+    dest: "{{ app_root }}/src/"
+    mode: preserve
+  loop: "{{ app_source_items }}"
+  notify: Restart auction stack
+
+- name: Render the Docker Compose configuration
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ app_root }}/compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart auction stack
+
+- name: Render the systemd unit for the application stack
+  ansible.builtin.template:
+    src: auction-stack.service.j2
+    dest: "/etc/systemd/system/{{ app_unit_name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart auction stack
+
+- name: Apply pending handlers before starting the stack
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure the Auction Lab stack service is enabled and running
+  ansible.builtin.systemd_service:
+    name: "{{ app_unit_name }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not ansible_check_mode

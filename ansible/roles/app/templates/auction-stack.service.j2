@@ -1,0 +1,16 @@
+[Unit]
+Description=Auction Lab {{ env_name }} Docker Compose stack
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory={{ app_root }}
+ExecStart=/usr/bin/docker compose -f {{ app_root }}/compose.yml up -d --remove-orphans --build
+ExecStop=/usr/bin/docker compose -f {{ app_root }}/compose.yml down
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target

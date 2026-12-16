@@ -1,0 +1,3 @@
+---
+firewall_ssh_port: "{{ ssh_port }}"
+firewall_app_profile: "Auction-{{ env_name }}"

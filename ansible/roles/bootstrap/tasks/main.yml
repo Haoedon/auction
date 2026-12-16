@@ -1,0 +1,53 @@
+---
+- name: Update APT package cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+  changed_when: false
+
+- name: Install base packages
+  ansible.builtin.apt:
+    name: "{{ bootstrap_packages }}"
+    state: present
+
+- name: Ensure the deploy user exists
+  ansible.builtin.user:
+    name: "{{ deploy_user }}"
+    shell: /bin/bash
+    groups: sudo
+    append: true
+    state: present
+    create_home: true
+
+- name: Ensure the deploy SSH directory exists
+  ansible.builtin.file:
+    path: "{{ deploy_home }}/.ssh"
+    state: directory
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0700"
+
+- name: Install authorized SSH keys for the deploy user
+  ansible.builtin.template:
+    src: authorized_keys.j2
+    dest: "{{ deploy_home }}/.ssh/authorized_keys"
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0600"
+  notify: Reload sshd
+
+- name: Harden sshd with a managed drop-in configuration
+  ansible.builtin.template:
+    src: sshd_auction.conf.j2
+    dest: /etc/ssh/sshd_config.d/90-auction.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload sshd
+
+- name: Ensure the SSH service is enabled and running
+  ansible.builtin.systemd_service:
+    name: "{{ bootstrap_ssh_service }}"
+    enabled: true
+    state: started
+  when: not ansible_check_mode

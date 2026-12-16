@@ -1,0 +1,78 @@
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        timeout(time: 30, unit: 'MINUTES')
+    }
+
+    environment {
+        ANSIBLE_VENV = '/home/haoedon/.venvs/lr7'
+        APP_URL = 'http://127.0.0.1:18080'
+    }
+
+    stages {
+        stage('Lint') {
+            steps {
+                withCredentials([
+                    file(credentialsId: 'auction-lr7-vault-pass', variable: 'VAULT_PASS')
+                ]) {
+                    dir('ansible') {
+                        sh 'ANSIBLE_VAULT_PASSWORD_FILE="$VAULT_PASS" "$ANSIBLE_VENV/bin/ansible-lint"'
+                    }
+                }
+            }
+        }
+
+        stage('Syntax check') {
+            steps {
+                withCredentials([
+                    file(credentialsId: 'auction-lr7-vault-pass', variable: 'VAULT_PASS')
+                ]) {
+                    dir('ansible') {
+                        sh '"$ANSIBLE_VENV/bin/ansible-playbook" --syntax-check -i inventory/dev.yml playbooks/site.yml --vault-password-file "$VAULT_PASS"'
+                    }
+                }
+            }
+        }
+
+        stage('Check (dry-run)') {
+            steps {
+                withCredentials([
+                    file(credentialsId: 'auction-lr7-vault-pass', variable: 'VAULT_PASS'),
+                    file(credentialsId: 'auction-lr7-ssh-key', variable: 'VM_SSH_KEY')
+                ]) {
+                    dir('ansible') {
+                        sh '"$ANSIBLE_VENV/bin/ansible-playbook" --check --diff -i inventory/dev.yml playbooks/site.yml --private-key "$VM_SSH_KEY" --vault-password-file "$VAULT_PASS"'
+                    }
+                }
+            }
+        }
+
+        stage('Apply') {
+            steps {
+                withCredentials([
+                    file(credentialsId: 'auction-lr7-vault-pass', variable: 'VAULT_PASS'),
+                    file(credentialsId: 'auction-lr7-ssh-key', variable: 'VM_SSH_KEY')
+                ]) {
+                    dir('ansible') {
+                        sh '"$ANSIBLE_VENV/bin/ansible-playbook" -i inventory/dev.yml playbooks/site.yml --private-key "$VM_SSH_KEY" --vault-password-file "$VAULT_PASS"'
+                    }
+                }
+            }
+        }
+
+        stage('Verify') {
+            steps {
+                sh '''
+                    set -eu
+                    health="$(curl -fsS "$APP_URL/health")"
+                    version="$(curl -fsS "$APP_URL/version")"
+                    echo "health: $health"
+                    echo "version: $version"
+                '''
+            }
+        }
+    }
+}

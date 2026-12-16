@@ -12,3 +12,12 @@
 /compose.yaml @0-DAyFF13R
 /alembic.ini @0-DAyFF13R
 /alembic/ @0-DAyFF13R
+
+# LR7: configuration management
+/ansible/ @Haoedon
+/ansible/roles/ @Haoedon
+/ansible/group_vars/ @Haoedon
+/ansible/host_vars/ @Haoedon
+/ansible/inventory/ @Haoedon
+/ansible/playbooks/ @Haoedon
+/ansible/Jenkinsfile @Haoedon

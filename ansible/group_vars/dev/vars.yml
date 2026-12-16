@@ -1,0 +1,15 @@
+---
+env_name: dev
+
+app_name: "Auction Lab (dev)"
+app_env: development
+app_version: "lr7-dev"
+app_root: "/opt/auction-dev"
+app_bind_ip: "0.0.0.0"
+app_host_port: 8000
+app_allowed_hosts: "localhost,127.0.0.1,auction-lr7,auction-lr7.lab.local,192.168.56.101"
+app_cookie_secure: false
+app_catalog_page_size: 9
+app_min_bid_increment: "1.00"
+app_db_name: auction_lab_dev
+app_db_user: auction_dev

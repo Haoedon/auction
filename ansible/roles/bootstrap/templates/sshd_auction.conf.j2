@@ -1,0 +1,7 @@
+# Managed by Ansible. Do not edit manually.
+Port {{ ssh_port }}
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+AllowUsers {{ deploy_user }}

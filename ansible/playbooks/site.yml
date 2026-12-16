@@ -1,0 +1,30 @@
+---
+- name: Configure the Auction Lab target host
+  hosts: auction
+  become: true
+  roles:
+    - bootstrap
+    - docker
+    - app
+    - firewall
+
+  post_tasks:
+    - name: Apply all pending handlers before verification
+      ansible.builtin.meta: flush_handlers
+
+    - name: Verify the Auction Lab health endpoint
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ app_host_port }}/health"
+        method: GET
+        status_code: 200
+        return_content: true
+      register: auction_health
+      until: auction_health.status == 200
+      retries: 40
+      delay: 5
+      when: not ansible_check_mode
+
+    - name: Show the health response
+      ansible.builtin.debug:
+        var: auction_health.json
+      when: not ansible_check_mode

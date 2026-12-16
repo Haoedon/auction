@@ -1,0 +1,15 @@
+---
+env_name: prod
+
+app_name: "Auction Lab (prod)"
+app_env: production
+app_version: "lr7-prod"
+app_root: "/opt/auction-prod"
+app_bind_ip: "0.0.0.0"
+app_host_port: 8001
+app_allowed_hosts: "localhost,127.0.0.1,auction-lr7,auction-lr7.lab.local,192.168.56.101"
+app_cookie_secure: true
+app_catalog_page_size: 9
+app_min_bid_increment: "1.00"
+app_db_name: auction_lab_prod
+app_db_user: auction_prod

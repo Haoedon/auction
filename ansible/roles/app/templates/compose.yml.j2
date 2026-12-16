@@ -1,0 +1,84 @@
+# Managed by Ansible. Contains secrets; do not edit or print.
+name: {{ app_compose_project }}
+
+x-app-environment: &app-environment
+  APP_NAME: "{{ app_name }}"
+  APP_ENV: "{{ app_env }}"
+  APP_VERSION: "{{ app_version }}"
+  APP_SECRET_KEY: "{{ vault_app_secret_key }}"
+  DATABASE_URL: "mysql+pymysql://{{ app_db_user }}:{{ vault_db_password }}@db:3306/{{ app_db_name }}?charset=utf8mb4"
+  ALLOWED_HOSTS: "{{ app_allowed_hosts }}"
+  COOKIE_SECURE: "{{ app_cookie_secure | lower }}"
+  AUTO_CREATE_TABLES: "false"
+  CATALOG_PAGE_SIZE: "{{ app_catalog_page_size }}"
+  MIN_BID_INCREMENT: "{{ app_min_bid_increment }}"
+
+services:
+  db:
+    image: mariadb:11.4.12
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: "{{ app_db_name }}"
+      MARIADB_USER: "{{ app_db_user }}"
+      MARIADB_PASSWORD: "{{ vault_db_password }}"
+      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+    cpus: 1.0
+    mem_limit: 1024m
+
+  migrate:
+    build:
+      context: ./src
+      dockerfile: Dockerfile
+    image: "{{ app_image_name }}:{{ app_version }}"
+    command: ["python", "-m", "scripts.migrate"]
+    restart: "no"
+    environment: *app-environment
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend
+    cpus: 0.5
+    mem_limit: 384m
+
+  app:
+    build:
+      context: ./src
+      dockerfile: Dockerfile
+    image: "{{ app_image_name }}:{{ app_version }}"
+    restart: unless-stopped
+    environment: *app-environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - backend
+    ports:
+      - "{{ app_bind_ip }}:{{ app_host_port }}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    stop_signal: SIGTERM
+    stop_grace_period: 20s
+    cpus: 1.0
+    mem_limit: 512m
+
+networks:
+  backend:
+    driver: bridge
+
+volumes:
+  db_data:

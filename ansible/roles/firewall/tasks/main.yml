@@ -1,0 +1,39 @@
+---
+- name: Render the UFW application profile
+  ansible.builtin.template:
+    src: auction.ufw.j2
+    dest: "/etc/ufw/applications.d/{{ firewall_app_profile }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload UFW
+
+- name: Configure firewall rules and enable UFW
+  when: not ansible_check_mode
+  block:
+    - name: Allow SSH through the firewall
+      community.general.ufw:
+        rule: allow
+        port: "{{ firewall_ssh_port }}"
+        proto: tcp
+        comment: "SSH"
+
+    - name: Allow the Auction Lab HTTP port through the firewall
+      community.general.ufw:
+        rule: allow
+        name: "{{ firewall_app_profile }}"
+        comment: "Auction Lab {{ env_name }}"
+
+    - name: Set the default firewall incoming policy
+      community.general.ufw:
+        default: deny
+        direction: incoming
+
+    - name: Set the default firewall outgoing policy
+      community.general.ufw:
+        default: allow
+        direction: outgoing
+
+    - name: Enable UFW
+      community.general.ufw:
+        state: enabled

@@ -1,0 +1,8 @@
+---
+all:
+  children:
+    auction:
+      children:
+        dev:
+          hosts:
+            auction-dev:

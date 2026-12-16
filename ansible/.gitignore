@@ -1,0 +1,6 @@
+.vault-pass
+.vault-pass*
+*.retry
+.ansible/
+collections/
+__pycache__/
