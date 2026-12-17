@@ -1,8 +1,63 @@
 ---
-- name: Install Docker Engine and the Compose plugin
+- name: Install prerequisites for Docker's APT repository
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+    state: present
+
+- name: Gather installed packages before Docker installation
+  ansible.builtin.package_facts:
+    manager: auto
+
+- name: Remove conflicting distribution Docker packages
+  ansible.builtin.apt:
+    name: "{{ item }}"
+    state: absent
+  loop: "{{ docker_conflicting_packages | select('in', ansible_facts.packages) | list }}"
+
+- name: Ensure Docker APT keyring directory exists
+  ansible.builtin.file:
+    path: "{{ docker_keyring_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Check whether Docker APT keyring directory exists
+  ansible.builtin.stat:
+    path: "{{ docker_keyring_dir }}"
+  register: docker_keyring_dir_stat
+
+- name: Download Docker's official APT repository key
+  ansible.builtin.get_url:
+    url: "{{ docker_gpg_url }}"
+    dest: "{{ docker_keyring_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+  register: docker_repo_key
+  when: not ansible_check_mode or docker_keyring_dir_stat.stat.exists
+
+- name: Configure Docker's official APT repository
+  ansible.builtin.template:
+    src: docker.sources.j2
+    dest: "{{ docker_sources_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+  register: docker_repo_source
+
+- name: Refresh APT cache after configuring Docker repository
+  ansible.builtin.apt:
+    update_cache: true
+  when: not ansible_check_mode and (docker_repo_key is changed or docker_repo_source is changed)
+
+- name: Install Docker Engine and plugins from Docker's official repository
   ansible.builtin.apt:
     name: "{{ docker_packages }}"
     state: present
+  when: not ansible_check_mode
 
 - name: Ensure the Docker service is enabled and running
   ansible.builtin.systemd_service:

@@ -1,5 +1,34 @@
 ---
-docker_packages:
+# Official Docker packages for Debian:
+# https://docs.docker.com/engine/install/debian/
+docker_conflicting_packages:
   - docker.io
   - docker-compose
+  - docker-doc
+  - docker-buildx
+  - podman-docker
+  - containerd
+  - runc
+
+docker_packages:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin
+
 docker_service_name: docker
+
+docker_repo_url: https://download.docker.com/linux/debian
+docker_gpg_url: "{{ docker_repo_url }}/gpg"
+docker_keyring_dir: /etc/apt/keyrings
+docker_keyring_path: "{{ docker_keyring_dir }}/docker.asc"
+docker_sources_path: /etc/apt/sources.list.d/docker.sources
+
+docker_apt_release: "{{ ansible_facts['distribution_release'] }}"
+docker_apt_arch: >-
+  {{ {'x86_64': 'amd64', 'amd64': 'amd64',
+       'aarch64': 'arm64', 'arm64': 'arm64',
+       'armv7l': 'armhf', 'armhf': 'armhf',
+       'ppc64le': 'ppc64el'}.get(ansible_facts['architecture'],
+                                 ansible_facts['architecture']) }}

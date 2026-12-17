@@ -81,6 +81,29 @@ ansible-vault view group_vars/dev/vault.yml
 ansible-vault rekey group_vars/dev/vault.yml
 ```
 
+## Docker Engine
+
+Docker Engine, containerd и плагины устанавливаются из официального
+APT-репозитория Docker для Debian по инструкции
+<https://docs.docker.com/engine/install/debian/>.
+
+Роль `docker`:
+
+- удаляет конфликтующие пакеты Debian (`docker.io`, `docker-compose`,
+  `docker-doc`, `docker-buildx`, `podman-docker`, `containerd`, `runc`),
+  если они установлены;
+- скачивает официальный GPG-ключ в `/etc/apt/keyrings/docker.asc`;
+- создаёт источник `/etc/apt/sources.list.d/docker.sources` в формате
+  deb822 с `Signed-By: /etc/apt/keyrings/docker.asc`;
+- устанавливает `docker-ce`, `docker-ce-cli`, `containerd.io`,
+  `docker-buildx-plugin`, `docker-compose-plugin`;
+- при необходимости обновляет кеш APT и включает `docker.service`.
+
+В check mode задачи установки пакетов из Docker-репозитория и обновления
+его кеша пропускаются: до первого apply этот репозиторий на чистой ВМ ещё
+не настроен, поэтому имена пакетов ещё неизвестны apt. Настройка ключа и
+источника, удаление конфликтующих пакетов в check mode отображаются.
+
 ## Подготовка контроллера
 
 ```bash
