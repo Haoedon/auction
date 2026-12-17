@@ -155,7 +155,7 @@ docker exec "$RUN_KEY-tools" sh -ec '
         stage('Build candidate') {
             steps {
                 sh '''
-                    docker build --pull --no-cache --label "org.opencontainers.image.revision=$COMMIT_SHA" \
+                    docker build --pull --label "org.opencontainers.image.revision=$COMMIT_SHA" \
                         --tag "$CANDIDATE_IMAGE" .
                     docker image inspect --format '{{.Id}}' "$CANDIDATE_IMAGE" > reports/image-id.txt
                 '''
@@ -200,7 +200,7 @@ docker run --rm --name "$RUN_KEY-compose" \
         stage('Publish') {
             when {
                 allOf {
-                    branch 'develop'
+                    branch 'main'
                     not { changeRequest() }
                 }
             }
@@ -223,10 +223,11 @@ docker run --rm --name "$RUN_KEY-compose" \
                 }
             }
         }
-        stage('Deploy and verify staging') {
+
+        stage('Deploy staging') {
             when {
                 allOf {
-                    branch 'develop'
+                    branch 'main'
                     not { changeRequest() }
                 }
             }
@@ -247,8 +248,16 @@ ssh -i "$DEPLOY_KEY" \
     -o BatchMode=yes \
     -o StrictHostKeyChecking=yes \
     -o UserKnownHostsFile="$WORKSPACE/auction_known_hosts" \
-    "$DEPLOY_USER@172.16.10.10" \
-    "bash -s -- '$COMMIT_SHA'" < "$WORKSPACE/scripts/deploy_tag.sh"
+    "$DEPLOY_USER@172.16.10.10" "bash -s -- '$RELEASE_IMAGE'" <<'REMOTE'
+set -eu
+image="$1"
+[[ "$image" =~ ^registry:5000/auction:[0-9a-f]{40}$ ]] || exit 1
+cd /opt/auction-staging
+grep -q '^AUCTION_IMAGE=' .env.container
+docker pull "$image"
+sed -i "s|^AUCTION_IMAGE=.*|AUCTION_IMAGE=$image|" .env.container
+docker compose --env-file .env.container up -d --no-build --pull never
+REMOTE
 '''
                 }
             }
